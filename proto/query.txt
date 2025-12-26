@@ -1,0 +1,35 @@
+SELECT
+  ?event ?eventLabel ?description
+  (SAMPLE(?category) AS ?category_id)
+  (SAMPLE(?categoryLabel) AS ?category_name)
+  (SAMPLE(?coords) AS ?coordinates)
+  (SAMPLE(?time) AS ?timestamp)
+  (SAMPLE(?image) AS ?image_url)
+  (SAMPLE(?wikipedia_page) AS ?wikipedia_link)
+
+WHERE {
+  ?event wdt:P31 wd:Q1190554 .
+
+  ?event wdt:P31 ?category .
+  ?event wdt:P625 ?coords .
+  ?event wdt:P585 ?time .
+  OPTIONAL { ?event wdt:P580 ?time_start . }
+  BIND(COALESCE(?time, ?time_start) AS ?time_final)
+
+  OPTIONAL { ?event wdt:P18 ?image . }
+  OPTIONAL {
+    ?wikipedia_page schema:about ?event .
+    ?wikipedia_page schema:inLanguage "en" .
+    FILTER (SUBSTR(STR(?wikipedia_page), 1, 25) = "https://en.wikipedia.org/")
+  }
+
+  SERVICE wikibase:label {
+    bd:serviceParam wikibase:language "en" .
+    ?event rdfs:label ?eventLabel .
+    ?event schema:description ?description .
+    ?category rdfs:label ?categoryLabel .
+  }
+}
+
+GROUP BY ?event ?eventLabel ?description
+LIMIT 100
